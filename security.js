@@ -1,0 +1,1 @@
+function esc(e){return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/`/g,"&#96;")}function escJs(e){return String(e??"").replace(/[^A-Za-z0-9 ]/g,r=>{const n=r.charCodeAt(0).toString(16);return"\\u"+"0000".slice(n.length)+n})}function safePhone(e){return String(e||"").replace(/[^\d+]/g,"")}
