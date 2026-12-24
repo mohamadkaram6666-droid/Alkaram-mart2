@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://unpkg.com https://kkelpwbsdvsqpulqyjdo.supabase.co https://api.telegram.org; object-src 'none'; base-uri 'self'">
+  <meta name="referrer" content="no-referrer">
+  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title data-store-admin-title>لوحة المالك والمناديب | أسواق الكرم</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@0.469.0"></script>
+  <script src="js/admin/tailwind-config.js"></script>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="text-slate-800 antialiased min-h-screen" data-build-version="v2026.12.12-v3-telegram-sync">
+  <!-- حاوية رسائل التنبيه الفورية (Toast) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- شاشة تسجيل دخول المالك -->
+  <div id="admin-login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-rose-950 to-indigo-950">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-5">
+      <div class="text-center space-y-2">
+        <div id="admin-login-logo-box" class="w-16 h-16 rounded-2xl bg-rose-900 text-white flex items-center justify-center mx-auto shadow-lg overflow-hidden border border-slate-200">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-store-admin-title>لوحة المالك | أسواق الكرم</h1>
+        <p class="text-xs sm:text-sm font-bold text-slate-500">إدارة الطلبات، المخزون، الأسعار، المناديب والرسائل الجماعية • توصيل خلال 120 دقيقة</p>
+      </div>
+      <form onsubmit="loginAdmin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-black text-slate-700 mb-1.5">البريد الإلكتروني للمالك</label>
+          <input type="email" id="admin-email-input" required autocomplete="username" placeholder="owner@example.com" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm font-black text-left mb-3" dir="ltr">
+          <label class="block text-xs font-black text-slate-700 mb-1.5">كلمة مرور المالك</label>
+          <input type="password" id="admin-password-input" autocomplete="current-password" required placeholder="أدخل كلمة المرور" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm font-black focus:border-rose-700 focus:outline-none">
+        </div>
+        <p id="admin-login-error" class="hidden text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">
+          البريد أو كلمة المرور غير صحيحة
+        </p>
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-rose-800 hover:bg-rose-900 text-white font-black text-sm shadow-lg transition">
+          دخول لوحة المالك
+        </button>
+      </form>
+      <div class="pt-3 border-t border-slate-100 flex flex-col items-center gap-2 text-center">
+        <button type="button" onclick="openCourierPortalModal()" class="text-xs font-black text-indigo-800 hover:underline">
+          دخول واجهة المناديب فقط (استقبال الطلبات السريعة)
+        </button>
+        <button type="button" onclick="triggerAdminPwaInstall()" class="text-[11px] font-black text-emerald-700 hover:underline">
+          تثبيت التطبيق على الموبايل مجاناً (PWA)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة التحكم الرئيسية للمالك -->
+  <div id="admin-dashboard" class="hidden min-h-screen pb-14">
+    <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div id="admin-header-logo-box" class="w-11 h-11 rounded-2xl bg-rose-700 text-white flex items-center justify-center shadow overflow-hidden border border-slate-700">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-lg font-black" data-store-admin-title>لوحة المالك | أسواق الكرم</h1>
+              <span id="cloud-status-badge" class="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-black flex items-center gap-1">
+                <i data-lucide="cloud-alert" class="w-3.5 h-3.5"></i>
+                <span>جاري التحقق من السحابة...</span>
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-300 font-bold hidden sm:block">المنصورة وطلخا • توصيل خلال 120 دقيقة • مزامنة فورية</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button type="button" onclick="refreshAdminCloudData(true)" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 shadow">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>تحديث سحابي الآن</span>
+          </button>
+          <button type="button" onclick="inspectCloudProductsDirectly()" class="px-3 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-black flex items-center gap-1.5 shadow">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            <span>فحص السحابة الفعلي</span>
+          </button>
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-black text-slate-700">من:</span>
+            <input type="date" id="report-date-from" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-800">
+            <span class="text-[11px] font-black text-slate-700">إلى:</span>
+            <input type="date" id="report-date-to" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-800">
+            <button type="button" onclick="exportFormattedSalesReport()" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-black flex items-center gap-1">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+              <span>تقرير المبيعات</span>
+            </button>
+            <button type="button" onclick="exportFormattedInventoryReport()" class="px-2.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black flex items-center gap-1">
+              <i data-lucide="boxes" class="w-3.5 h-3.5"></i>
+              <span>تقرير المخزون</span>
+            </button>
+          </div>
+          <button type="button" onclick="exportPdfReport()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 shadow">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>تقرير PDF</span>
+          </button>
+          <button type="button" onclick="exportArchivedPdfReport()" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black flex items-center gap-1.5 shadow">
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+            <span>PDF الأرشيف (<span id="stat-archive-count">0</span>)</span>
+          </button>
+          <button type="button" onclick="playOrderAlertTone(true)" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black flex items-center gap-1.5 shadow">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+            <span>اختبار النغمة</span>
+          </button>
+          <button type="button" onclick="requestPhoneNotificationsPermission(true)" class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-black flex items-center gap-1.5 shadow">
+            <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+            <span>تفعيل إشعار واهتزاز الهاتف</span>
+          </button>
+          <button type="button" onclick="openCourierPortalModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-black">
+            واجهة المناديب
+          </button>
+          <button type="button" onclick="triggerAdminPwaInstall()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-black">
+            تثبيت التطبيق
+          </button>
+          <button type="button" onclick="resetOrdersAndCustomersFromZero()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1 shadow">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>أرشفة وتصفير الطلبات</span>
+          </button>
+          <button type="button" onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-black">
+            خروج
+          </button>
+        </div>
+      </div>
+
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button type="button" id="tab-btn-orders" onclick="switchAdminTab('orders')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-rose-700 text-white text-xs font-black whitespace-nowrap flex items-center gap-1.5">
+          <span>الطلبات الواردة</span>
+          <span id="badge-active-orders" class="bg-white text-rose-800 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
+        </button>
+        <button type="button" id="tab-btn-products" onclick="switchAdminTab('products')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-black whitespace-nowrap">
+          المنتجات والأقسام والمخزون
+        </button>
+        <button type="button" id="tab-btn-couriers" onclick="switchAdminTab('couriers')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-black whitespace-nowrap">
+          المناديب وأولوية الاستلام
+        </button>
+        <button type="button" id="tab-btn-coupons" onclick="switchAdminTab('coupons')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-black whitespace-nowrap">
+          أكواد الخصم وعجلة الحظ
+        </button>
+        <button type="button" id="tab-btn-customers" onclick="switchAdminTab('customers')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-black whitespace-nowrap flex items-center gap-1.5">
+          <span>العملاء والمتعثرون والرسائل الجماعية</span>
+          <span id="badge-customers-count" class="bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
+        </button>
+        <button type="button" id="tab-btn-appearance" onclick="switchAdminTab('appearance')" class="admin-tab-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-black whitespace-nowrap">
+          اللوجو، الاسم، الإعلانات، تليجرام والواتساب
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-6">
+      <!-- بطاقات الإحصائيات السريعة -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">إجمالي الطلبات</div>
+          <div id="stat-total-orders" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">طلبات قيد التنفيذ</div>
+          <div id="stat-active-orders" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">مبيعات مكتملة (تم الاستلام)</div>
+          <div id="stat-completed-sales" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">0 ج.م</div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">أصناف منخفضة / نافذة المخزون</div>
+          <div id="stat-low-stock" class="text-2xl sm:text-3xl font-black text-rose-700 mt-1">0</div>
+        </div>
+      </section>
+
+      <!-- إحصائيات زوار المتجر المباشرة -->
+      <section class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="eye" class="w-4 h-4 text-indigo-700"></i>
+            <h2 class="text-xs sm:text-sm font-black text-slate-900">إحصائيات زيارات المتجر والزوار</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+            <span class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200">إجمالي الزيارات: <span id="stat-total-visits">0</span></span>
+            <span class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200">زيارات اليوم: <span id="stat-today-visits">0</span></span>
+            <span class="px-3 py-1 rounded-xl bg-amber-50 text-amber-950 border border-amber-200">الأجهزة الفريدة: <span id="stat-unique-visitors">0</span></span>
+            <button type="button" onclick="clearVisitsStatsManually()" class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-black flex items-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>مسح إحصائيات الزيارات (مع حفظ نسخة في الأرشيف)</span>
+            </button>
+          </div>
+        </div>
+        <div id="admin-recent-visitors-list" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </section>
+
+      <!-- تبويب 1: الطلبات الواردة -->
+      <section id="tab-panel-orders" class="space-y-4">
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div class="relative flex-1">
+              <input type="text" id="admin-order-search-id" oninput="renderOrdersTab()" placeholder="بحث برقم الطلب أو اسم العميل أو رقم الموبايل..." class="w-full rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white px-4 py-2.5 text-xs sm:text-sm font-black text-slate-900 focus:border-rose-700 focus:outline-none">
+            </div>
+            <button type="button" onclick="clearAdminOrderSearch()" class="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black shrink-0">
+              مسح البحث
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2">
+     <div id="order-filter-buttons" class="flex flex-wrap items-center gap-1.5">
+  <button type="button" data-filter="الكل" onclick="setOrderFilter('الكل')" class="order-filter-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-black">الكل</button>
+  <button type="button" data-filter="تم استلام الطلب" onclick="setOrderFilter('تم استلام الطلب')" class="order-filter-btn px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border-2 border-rose-800 ring-2 ring-rose-300 text-xs font-black flex items-center gap-1.5 shadow-sm">
+    <span>★ طلبات جديدة</span>
+    <span id="badge-new-orders" class="bg-amber-300 text-slate-950 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
+  </button>
+  <button type="button" data-filter="جاري التجهيز" onclick="setOrderFilter('جاري التجهيز')" class="order-filter-btn px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-black">جاري التجهيز</button>
+  <button type="button" data-filter="خرج للتوصيل" onclick="setOrderFilter('خرج للتوصيل')" class="order-filter-btn px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-black">خرج للتوصيل</button>
+  <button type="button" data-filter="تم الاستلام" onclick="setOrderFilter('تم الاستلام')" class="order-filter-btn px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-black">تم الاستلام</button>
+  <button type="button" data-filter="مرتجع / لم يُسلّم" onclick="setOrderFilter('مرتجع / لم يُسلّم')" class="order-filter-btn px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-black">مرتجع / لم يُسلّم</button>
+</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="hideOrdersOlderThanTwoDays()" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-black shadow-2xs">
+              إخفاء الطلبات الأقدم من آخر يومين (وحفظها في الأرشيف)
+            </button>
+            <button type="button" id="bg-audio-keepalive-btn" onclick="enableBackgroundAudioKeepAlive(true)" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-black">
+              تنشيط صوت الخلفية مع قفل الشاشة
+            </button>
+          </div>
+        </div>
+        <div id="admin-orders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- تبويب 2: المنتجات والأقسام والمخزون -->
+      <section id="tab-panel-products" class="hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <form onsubmit="addOrUpdateProduct(event)" class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <h3 class="text-base font-black text-slate-900">إضافة منتج جديد</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="new-prod-name" required placeholder="اسم المنتج" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <select id="new-prod-category" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold bg-white"></select>
+              <select id="new-prod-five-subcat" class="sm:col-span-2 rounded-xl border border-amber-300 bg-amber-50/60 px-3 py-2 text-xs sm:text-sm font-black text-slate-900">
+                <option value="">إدراج داخل القسم المميز (5 جنيه)؟ - لا (قسم عادي)</option>
+              </select>
+              <input type="number" id="new-prod-price" required min="1" placeholder="السعر الحالي (ج.م)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <input type="number" id="new-prod-old-price" min="0" placeholder="السعر قبل الخصم / الأصلي (اختياري)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <input type="number" id="new-prod-stock" required min="0" placeholder="الكمية في المخزون" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <input type="text" id="new-prod-barcode" placeholder="الباركود (اختياري)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <input type="text" id="new-prod-img" oninput="updateNewProductImagePreview(this.value)" placeholder="رابط صورة المنتج أو اختر صورة من جهازك" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <label class="cursor-pointer rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 flex items-center justify-center gap-1.5">
+                <span>رفع صورة المنتج من الجهاز</span>
+                <input type="file" id="new-prod-img-file" accept="image/*" onchange="handleNewProductImageUpload(event)" class="hidden">
+              </label>
+              <div class="sm:col-span-2 bg-amber-50/80 border border-amber-300 rounded-xl p-2.5 space-y-2">
+                <div class="text-xs font-black text-amber-950">⚡ عرض مؤقت بعدّاد تنازلي (اختياري)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input type="number" id="new-prod-timed-price" min="1" step="0.5" placeholder="سعر العرض المؤقت (ج.م)" class="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold">
+                  <input type="datetime-local" id="new-prod-timed-end" class="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold">
+                </div>
+              </div>
+            </div>
+            <div id="new-prod-preview-box" class="hidden flex items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <img id="new-prod-preview-img" src="" alt="معاينة" class="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 p-0.5">
+              <span class="text-[11px] font-black text-emerald-800">الصورة جاهزة ومضغوطة للظهور السريع على الموبايل</span>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-800 hover:bg-rose-900 text-white text-xs sm:text-sm font-black shadow">
+              حفظ المنتج ونشره في المتجر
+            </button>
+          </form>
+
+          <form onsubmit="addNewCategory(event)" class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <h3 class="text-base font-black text-slate-900">إضافة قسم جديد</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="new-cat-name" required placeholder="اسم القسم (مثال: المجمدات)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <input type="text" id="new-cat-badge" placeholder="شارة القسم (مثال: طازج)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <input type="text" id="new-cat-img" oninput="updateNewCategoryImagePreview(this.value)" placeholder="رابط صورة القسم أو اختر صورة من جهازك" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <label class="cursor-pointer rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-black text-slate-800 flex items-center justify-center gap-1.5">
+                <span>رفع صورة القسم من الجهاز</span>
+                <input type="file" id="new-cat-img-file" accept="image/*" onchange="handleNewCategoryImageUpload(event)" class="hidden">
+              </label>
+            </div>
+            <div id="new-cat-preview-box" class="hidden flex items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <img id="new-cat-preview-img" src="" alt="معاينة القسم" class="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 p-0.5">
+              <span class="text-[11px] font-black text-emerald-800">صورة القسم جاهزة للعرض في المتجر</span>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs sm:text-sm font-black shadow">
+              إضافة القسم
+            </button>
+            <div class="pt-2 border-t border-slate-100 space-y-1.5">
+              <div class="text-xs font-black text-slate-800">الأقسام الحالية (يمكنك تغيير صورة أي قسم من الجهاز أو حذفه):</div>
+              <div id="admin-categories-list" class="space-y-1.5 max-h-52 overflow-y-auto"></div>
+            </div>
+          </form>
+        </div>
+
+        <!-- استيراد وتصدير المنتجات عبر ملف إكسل / CSV -->
+        <div class="bg-gradient-to-l from-emerald-50 via-white to-sky-50/60 rounded-3xl p-5 border-2 border-emerald-200 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black text-slate-900">استيراد وتصدير المنتجات عبر ملف إكسل (CSV / Excel)</h3>
+              <p class="text-xs font-bold text-slate-600">نزّل نموذج الإكسل الجاهز، أضف أو عدّل المنتجات عليه، ثم ارفعه هنا لتحديث الكتالوج والمزامنة فوراً.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="downloadProductsExcelTemplate()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-2xs flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>تنزيل نموذج إكسل المنتجات</span>
+              </button>
+              <button type="button" onclick="exportProductsToExcel()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-2xs flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>تصدير المنتجات الحالية (Excel)</span>
+              </button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-2xs flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>رفع ملف المنتجات (Excel / CSV)</span>
+                <input type="file" id="admin-products-excel-file" accept=".csv,.xlsx,.xls,.txt" onchange="handleProductsExcelUpload(event)" class="hidden">
+              </label>
+            </div>
+          </div>
+          <div id="excel-upload-summary" class="hidden rounded-2xl bg-white border border-emerald-200 px-3.5 py-2.5 text-xs font-black text-emerald-950"></div>
+        </div>
+
+        <!-- التحكم في القسم الخاص المميز (ركن الـ 5 جنيه) وأقسامه الفرعية -->
+        <div class="bg-gradient-to-l from-amber-50 via-white to-rose-50/60 rounded-3xl p-5 border-2 border-amber-300 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-slate-900">التحكم الكامل في القسم المميز الأول (ركن الـ 5 جنيه) وأقسامه الفرعية</h3>
+              <p class="text-xs font-bold text-slate-600">يظهر كقسم بارز في صفحة العميل بصورة 5 جنيه، ويمكنك تعديل اسمه وصورته وإضافة أقسام فرعية بداخله.</p>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-black text-slate-900 bg-white px-3 py-1.5 rounded-xl border border-amber-300 cursor-pointer">
+              <input type="checkbox" id="five-section-enabled" class="w-4 h-4 accent-rose-700">
+              <span>إظهار القسم المميز في صفحة العميل</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <div class="flex items-center gap-3 bg-white p-3 rounded-2xl border border-amber-200">
+              <div class="w-16 h-16 rounded-2xl overflow-hidden border border-amber-300 shrink-0 animate-bounce bg-amber-50 flex items-center justify-center">
+                <img id="five-section-preview-img" src="" alt="صورة 5 جنيه" class="w-full h-full object-cover">
+              </div>
+              <div class="space-y-1.5 min-w-0 flex-1">
+                <div class="text-[11px] font-black text-rose-800">صورة متحركة بـ 5 جنيه</div>
+                <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black">
+                  <span>تغيير الصورة من الجهاز</span>
+                  <input type="file" accept="image/*" onchange="handleFiveSectionImageUpload(event)" class="hidden">
+                </label>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <label class="block text-xs font-black text-slate-800">اسم القسم المميز</label>
+              <input type="text" id="five-section-title" placeholder="ركن الـ 5 جنيه" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-black">
+              <input type="text" id="five-section-img-url" oninput="updateFiveSectionPreview(this.value)" placeholder="أو الصق رابط صورة مباشر (اختياري)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold">
+            </div>
+            <div class="space-y-2 bg-white p-3 rounded-2xl border border-amber-200">
+              <div class="text-xs font-black text-slate-800">الأقسام الفرعية داخل القسم المميز</div>
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="new-five-subcat-name" placeholder="اسم قسم فرعي (مثال: ألبان، بقالة)" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-bold">
+                <button type="button" onclick="addFiveSubCategory()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-black shrink-0">إضافة</button>
+              </div>
+              <div id="admin-five-subcats-list" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+          </div>
+          <button type="button" onclick="saveFeaturedFiveSectionConfig()" class="w-full py-2.5 rounded-xl bg-rose-800 hover:bg-rose-900 text-white text-xs sm:text-sm font-black shadow">
+            حفظ إعدادات القسم المميز وأقسامه الفرعية
+          </button>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-black text-slate-900">قائمة المنتجات والتحكم بالمخزون والأسعار</h3>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button type="button" onclick="exportMetaCatalogCsv()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-black">
+                تصدير كتالوج Meta CSV
+              </button>
+              <input type="text" id="admin-prod-search" oninput="renderProductsTab()" placeholder="بحث بالاسم أو الباركود..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold flex-1 sm:w-64">
+            </div>
+          </div>
+          <div id="admin-products-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- تبويب 3: المناديب وأولوية الاستلام -->
+      <section id="tab-panel-couriers" class="hidden space-y-5">
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-slate-900">إدارة المناديب وأولوية أسرع استلام</h3>
+              <p class="text-xs font-bold text-slate-500">أعطِ المناديب رابط واجهة المناديب؛ أول مندوب يضغط "استلام الطلب" يحجزه فوراً ويظهر اسمه لك كمالك.</p>
+            </div>
+            <button type="button" onclick="openCourierPortalModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow">
+              فتح واجهة استقبال الطلبات للمناديب
+            </button>
+          </div>
+          <form onsubmit="addCourierMember(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            <input type="text" id="new-courier-name" required placeholder="اسم المندوب (مثال: أحمد - طلخا)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold bg-white">
+            <input type="text" id="new-courier-code" required placeholder="كود دخول المندوب (مثال: 4444)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold bg-white">
+            <button type="submit" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-black py-2">
+              إضافة مندوب +
+            </button>
+          </form>
+          <div id="admin-couriers-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- تبويب 4: أكواد الخصم وعجلة الحظ -->
+      <section id="tab-panel-coupons" class="hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <form onsubmit="addNewCoupon(event)" class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <h3 class="text-base font-black text-slate-900">إضافة كود خصم جديد</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="new-coupon-code" required placeholder="مثال الكود: MANSOURA10" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-black uppercase">
+              <select id="new-coupon-type" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold bg-white">
+                <option value="fixed">خصم مبلغ ثابت (ج.م)</option>
+                <option value="percent">خصم نسبة مئوية (%)</option>
+              </select>
+              <input type="number" id="new-coupon-value" required min="1" placeholder="قيمة الخصم" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+              <input type="number" id="new-coupon-min" min="0" placeholder="الحد الأدنى للطلب (ج.م)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold">
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-800 hover:bg-rose-900 text-white text-xs sm:text-sm font-black shadow">
+              حفظ كود الخصم
+            </button>
+            <div id="admin-coupons-list" class="space-y-2 pt-2"></div>
+          </form>
+
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <h3 class="text-base font-black text-slate-900">إعدادات عجلة الحظ للعملاء</h3>
+            <label class="flex items-center gap-2 text-xs font-black text-slate-800">
+              <input type="checkbox" id="wheel-enabled-input" class="w-4 h-4 accent-rose-700">
+              <span>تفعيل عجلة الحظ في متجر العميل</span>
+            </label>
+            <div id="admin-wheel-stations-list" class="space-y-2"></div>
+            <button type="button" onclick="saveWheelStations()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow">
+              حفظ جوائز عجلة الحظ
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- تبويب 5: العملاء والمتعثرون والرسائل الجماعية -->
+      <section id="tab-panel-customers" class="hidden space-y-5">
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900">العملاء، المتعثرون (اشتراط فودافون كاش)، والرسائل الجماعية واتساب</h3>
+            <p class="text-xs font-bold text-slate-500">يتم تسجيل بيانات العملاء تلقائياً عند إتمام الطلبات أو إنشاء الحساب، ويمكنك تمييز أي عميل كمتعثر لاشتراط فودافون كاش أو إرسال رسائل واتساب جماعية أو فردية.</p>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-black text-emerald-950">نص الرسالة الجماعية / الفردية للعملاء عبر واتساب</label>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="applyBroadcastTemplate('offer')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black">قالب عرض جديد</button>
+                <button type="button" onclick="applyBroadcastTemplate('delivery')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black">قالب توصيل مجاني</button>
+                <button type="button" onclick="applyBroadcastTemplate('ramadan')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black">قالب كراتين وعروض</button>
+              </div>
+            </div>
+            <textarea id="broadcast-message-text" rows="3" class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold focus:outline-none"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="broadcast-recipients-summary" class="text-xs font-black text-emerald-900">العملاء المسجلون: 0</span>
+                <span id="broadcast-queue-progress" class="hidden px-2.5 py-0.5 rounded-lg bg-emerald-200/80 text-emerald-950 text-[11px] font-black"></span>
+                <button type="button" id="broadcast-next-btn" onclick="sendNextBroadcastCustomer()" class="hidden px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-black">إرسال للعميل التالي ▶</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="exportCustomersCsv()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">
+                  تصدير قائمة العملاء (CSV)
+                </button>
+                <button type="button" onclick="startSequentialWhatsappBroadcast()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow">
+                  إرسال واتساب متسلسل للعملاء
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="admin-customers-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- تبويب 6: اللوجو، الاسم، الإعلانات، تليجرام والواتساب -->
+      <section id="tab-panel-appearance" class="hidden space-y-5">
+        <form onsubmit="saveStoreSettings(event)" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-slate-900">إعدادات المتجر والهوية والإعلانات والتوصيل</h3>
+              <p class="text-xs font-bold text-slate-500">تعديلاتك تبقى ثابتة في المسودة أثناء العمل ولا تتغير تلقائياً إلا عند الضغط على "حفظ كافة إعدادات المتجر".</p>
+            </div>
+            <span id="settings-draft-lock-badge" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 text-[11px] font-black">
+              وضع التعديل الحر نشط (لن يتم استبدال تعديلاتك تلقائياً)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">اسم المتجر</label>
+              <input type="text" id="setting-store-name" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black">
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">لوجو المتجر (رابط صورة أو ارفع من جهازك)</label>
+              <div class="flex items-center gap-2">
+                <img id="setting-store-logo-preview" src="" alt="لوجو" class="hidden w-10 h-10 rounded-xl object-contain bg-slate-50 border border-slate-300 p-0.5 shrink-0">
+                <input type="text" id="setting-store-logo" oninput="updateStoreLogoPreview(this.value)" placeholder="https://... أو ارفع صورة" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-left">
+                <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shrink-0">
+                  <span>رفع</span>
+                  <input type="file" accept="image/*" onchange="handleStoreLogoUpload(event)" class="hidden">
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">رقم واتساب المتجر (المنصورة وطلخا)</label>
+              <input type="text" id="setting-wa-number" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black text-left">
+            </div>
+            <div class="md:col-span-2 bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-black text-sky-950">تنبيهات تليجرام الفورية للطلبات الجديدة وتحديثاتها (Telegram Bot)</h4>
+                  <p class="text-[11px] font-bold text-slate-600">أدخل Bot Token من @BotFather و Chat ID الخاص بك أو بالقروب لاستقبال إشعار فوري على تليجرام.</p>
+                </div>
+                <label class="flex items-center gap-1.5 text-xs font-black text-slate-900 cursor-pointer">
+                  <input type="checkbox" id="setting-telegram-enabled" class="w-4 h-4 accent-sky-700">
+                  <span>تفعيل إشعارات تليجرام</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-black text-slate-700 mb-1">Telegram Bot Token</label>
+                  <input type="password" id="setting-telegram-token" placeholder="123456789:AAHd..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-black text-left">
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-slate-700 mb-1">Telegram Chat ID</label>
+                  <input type="text" id="setting-telegram-chat-id" placeholder="مثال: 123456789 أو -1001234567890" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-black text-left">
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[11px] font-bold text-slate-500">يتم الإرسال تلقائياً عند وصول طلب جديد أو تغيير حالته.</span>
+                <button type="button" onclick="testTelegramNotification()" class="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black shadow-2xs">
+                  اختبار إرسال رسالة تليجرام
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">رقم فودافون كاش للطلبات المتعثرة</label>
+              <input type="text" id="setting-vodafone-number" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black text-left">
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">معرف Meta Pixel ID (اختياري)</label>
+              <input type="text" id="setting-fb-pixel" placeholder="مثال: 123456789012345" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black text-left">
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">الحد الأدنى للطلب (ج.م)</label>
+              <input type="number" id="setting-min-order-amount" required min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black">
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">حد التوصيل المجاني (ج.م)</label>
+              <input type="number" id="setting-free-threshold" required min="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black">
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">رسوم التوصيل الافتراضية (ج.م)</label>
+              <input type="number" id="setting-delivery-fee" required min="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black">
+            </div>
+          </div>
+
+          <!-- التحكم الكامل في صور الإعلانات العلوية المتعددة -->
+          <div class="bg-amber-50/60 border-2 border-amber-300 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-black text-slate-900">التحكم في صور الإعلانات العلوية المتحركة بالسحب والماوس</h4>
+                <p class="text-[11px] font-bold text-slate-600">الصور تظهر واضحة في صفحة العميل، والكتابة فوق الصورة اختيارية تماماً ويمكن تركها فارغة.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="clearAllBannerTextsKeepImages()" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-slate-900 border border-amber-300 text-xs font-black">
+                  إزالة الكتابة من كل الصور
+                </button>
+                <button type="button" onclick="addBannerSlideItem()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-2xs">
+                  إضافة صورة إعلان +
+                </button>
+              </div>
+            </div>
+            <div id="admin-banner-slides-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+            <div class="md:col-span-2 bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3">
+              <div class="text-xs sm:text-sm font-black text-slate-900">بيانات الشريط السفلي (الفوتر) في صفحة العميل</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-black text-slate-700 mb-1">رقم خدمة العملاء</label>
+                  <input type="text" id="setting-footer-support-phone" placeholder="01000000000" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-black text-left">
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-slate-700 mb-1">عنوان الفرع في الشريط السفلي</label>
+                  <input type="text" id="setting-footer-address" placeholder="طلخا - تقسيم بهاء الشربيني" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-black">
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-black text-slate-700 mb-1">نص سياسة الخصوصية</label>
+                  <textarea id="setting-footer-privacy" rows="2" placeholder="نحترم خصوصية بياناتك ونستخدم رقم الهاتف والعنوان فقط لتوصيل طلباتك ومتابعتها." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-2 bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="block text-xs font-black text-amber-950">نص الشريط الإعلاني المتحرك أعلى صفحة العميل</label>
+                <label class="flex items-center gap-1.5 text-xs font-black text-slate-800 cursor-pointer">
+                  <input type="checkbox" id="setting-announcement-enabled" class="w-4 h-4 accent-rose-700">
+                  <span>إظهار الشريط في أعلى الصفحة</span>
+                </label>
+              </div>
+              <input type="text" id="setting-announcement-text" placeholder="عروض اليوم طازجة لحد بابك في المنصورة وطلخا - توصيل خلال 120 دقيقة!" class="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-sm font-black">
+            </div>
+
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">عنوان البانر الأساسي (اختياري)</label>
+              <input type="text" id="setting-banner-title" placeholder="يمكن تركه فارغاً" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-black">
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">شارة البانر الأساسي (اختياري)</label>
+              <input type="text" id="setting-banner-badge" placeholder="يمكن تركها فارغة" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-black text-slate-700 mb-1">وصف البانر الأساسي (اختياري)</label>
+              <input type="text" id="setting-banner-subtitle" placeholder="يمكن تركه فارغاً" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-black text-slate-700 mb-1">صورة الغلاف الأساسية (URL)</label>
+              <input type="text" id="setting-banner-image" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold">
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <label class="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-900 cursor-pointer">
+              <input type="checkbox" id="setting-store-paused" class="w-4 h-4 accent-rose-700">
+              <span>إيقاف استقبال الطلبات مؤقتاً في صفحة العميل (وضع الصيانة / التحديث)</span>
+            </label>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">رسالة التوقف المؤقت للعملاء</label>
+              <input type="text" id="setting-store-paused-reason" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-rose-800 hover:bg-rose-900 text-white font-black text-sm shadow-lg">
+            حفظ كافة إعدادات المتجر والمزامنة فوراً
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- نافذة بوابة المناديب -->
+  <div id="courier-portal-modal" class="hidden fixed inset-0 z-[95] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-slate-900">واجهة استقبال الطلبات للمناديب</h3>
+          <p class="text-xs font-bold text-slate-500">أول مندوب يضغط "استلام الطلب" يحجزه فوراً لصالحه • توصيل خلال 120 دقيقة</p>
+        </div>
+        <button type="button" onclick="closeCourierPortalModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black">إغلاق</button>
+      </div>
+
+      <div id="courier-login-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <input type="text" id="courier-access-code-input" placeholder="أدخل كود المندوب (مثال: 4444)" class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-black">
+        <button type="button" onclick="authenticateCourierSession()" class="px-5 py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs sm:text-sm font-black">
+          دخول المندوب
+        </button>
+      </div>
+
+      <div id="courier-active-session-bar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+        <div class="text-xs sm:text-sm font-black text-emerald-950">
+          مرحباً بالمندوب: <span id="active-courier-name-label"></span>
+        </div>
+        <button type="button" onclick="logoutCourierSession()" class="px-3 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-xs font-black">
+          تغيير المندوب
+        </button>
+      </div>
+
+      <div id="courier-orders-feed" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- منطقة طباعة التقارير والفواتير -->
+  <div id="print-invoice-area" class="hidden"></div>
+
+  <script src="js/shared/security.js"></script>
+<script src="js/admin/config.js"></script>
+<script src="js/admin/utils.js"></script>
+<script src="js/admin/telegram.js"></script>
+<script src="js/admin/banners.js"></script>
+<script src="js/admin/notifications.js"></script>
+<script src="js/admin/auth.js"></script>
+<script src="js/admin/cloud-sync.js"></script>
+<script src="js/admin/orders.js"></script>
+<script src="js/admin/products.js"></script>
+<script src="js/admin/couriers.js"></script>
+<script src="js/admin/coupons-customers.js"></script>
+<script src="js/admin/settings.js"></script>
+<script src="js/admin/reports.js"></script>
+<script src="js/admin/app-init.js"></script>
+</body>
+</html>
